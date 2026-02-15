@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Equine AI — Horse Translation System</title>
+  <meta name="description" content="Talk to horses using AI. Open-source equine emotion detection and translation running entirely in your browser.">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐴</text></svg>">
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.17.0/dist/tf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+</head>
+<body>
+  <!-- Loading Overlay -->
+  <div id="loading-overlay" class="loading-overlay">
+    <div class="loading-content">
+      <div class="loading-horse">
+        <pre class="ascii-horse">
+        ,--,
+    _ ___/ /\|
+   ;( )__, )
+   ; //   '--;
+    \     |
+     ^    ^
+        </pre>
+      </div>
+      <h1 class="loading-title">EQUINE AI</h1>
+      <p class="loading-subtitle">Mr. Ed 2.0 — Horse Translation System</p>
+      <div class="loading-progress">
+        <div class="loading-bar">
+          <div id="loading-bar-fill" class="loading-bar-fill"></div>
+        </div>
+        <p id="loading-status" class="loading-status">Initializing neural hay-bale processor...</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main App -->
+  <div id="app" class="app hidden">
+    <!-- Header -->
+    <header class="header">
+      <div class="header-brand">
+        <h1 class="brand-title">EQUINE AI</h1>
+        <span class="brand-tag">v0.1 — Mr. Ed 2.0</span>
+      </div>
+      <div class="header-controls">
+        <div class="source-selector">
+          <button id="btn-demo" class="source-btn active" title="Demo Mode">
+            <span class="btn-icon">&#9654;</span> Demo
+          </button>
+          <button id="btn-camera" class="source-btn" title="Use Camera">
+            <span class="btn-icon">&#128247;</span> Camera
+          </button>
+          <button id="btn-upload" class="source-btn" title="Upload Media">
+            <span class="btn-icon">&#128194;</span> Upload
+          </button>
+        </div>
+        <button id="btn-info" class="icon-btn" title="About the Science">?</button>
+      </div>
+    </header>
+
+    <!-- Main Content Grid -->
+    <main class="main-grid">
+      <!-- Video Panel -->
+      <section class="video-panel" aria-label="Video Feed">
+        <div class="video-container">
+          <canvas id="video-canvas" width="640" height="480"></canvas>
+          <canvas id="overlay-canvas" width="640" height="480"></canvas>
+          <video id="video-element" autoplay playsinline muted style="display:none"></video>
+          <input type="file" id="file-input" accept="image/*,video/*" style="display:none">
+
+          <!-- HUD overlay -->
+          <div class="hud-top-left">
+            <span id="hud-source" class="hud-label">DEMO MODE</span>
+            <span id="hud-fps" class="hud-label">-- FPS</span>
+          </div>
+          <div class="hud-top-right">
+            <span id="hud-detection" class="hud-label">NO SUBJECT</span>
+          </div>
+          <div class="hud-bottom-left">
+            <span id="hud-model" class="hud-label">COCO-SSD: STANDBY</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Dashboard Panel -->
+      <section class="dashboard-panel" aria-label="Analysis Dashboard">
+        <!-- Current Emotion -->
+        <div class="dash-card emotion-card">
+          <h3 class="dash-title">DETECTED STATE</h3>
+          <div id="primary-emotion" class="primary-emotion">
+            <span class="emotion-label">Initializing...</span>
+          </div>
+          <div id="emotion-subtext" class="emotion-subtext">Waiting for data</div>
+        </div>
+
+        <!-- Emotion Bars -->
+        <div class="dash-card">
+          <h3 class="dash-title">EMOTION CLASSIFICATION</h3>
+          <div id="emotion-bars" class="emotion-bars">
+            <div class="emotion-row" data-emotion="content">
+              <span class="emotion-name">Content</span>
+              <div class="bar-track"><div class="bar-fill positive" style="width:0%"></div></div>
+              <span class="bar-value">0%</span>
+            </div>
+            <div class="emotion-row" data-emotion="curious">
+              <span class="emotion-name">Curious</span>
+              <div class="bar-track"><div class="bar-fill positive" style="width:0%"></div></div>
+              <span class="bar-value">0%</span>
+            </div>
+            <div class="emotion-row" data-emotion="playful">
+              <span class="emotion-name">Playful</span>
+              <div class="bar-track"><div class="bar-fill positive" style="width:0%"></div></div>
+              <span class="bar-value">0%</span>
+            </div>
+            <div class="emotion-row" data-emotion="bonded">
+              <span class="emotion-name">Bonded</span>
+              <div class="bar-track"><div class="bar-fill positive" style="width:0%"></div></div>
+              <span class="bar-value">0%</span>
+            </div>
+            <div class="emotion-row" data-emotion="anticipatory">
+              <span class="emotion-name">Anticipatory</span>
+              <div class="bar-track"><div class="bar-fill positive" style="width:0%"></div></div>
+              <span class="bar-value">0%</span>
+            </div>
+            <div class="emotion-row" data-emotion="anxious">
+              <span class="emotion-name">Anxious</span>
+              <div class="bar-track"><div class="bar-fill negative" style="width:0%"></div></div>
+              <span class="bar-value">0%</span>
+            </div>
+            <div class="emotion-row" data-emotion="fearful">
+              <span class="emotion-name">Fearful</span>
+              <div class="bar-track"><div class="bar-fill negative" style="width:0%"></div></div>
+              <span class="bar-value">0%</span>
+            </div>
+            <div class="emotion-row" data-emotion="aggressive">
+              <span class="emotion-name">Aggressive</span>
+              <div class="bar-track"><div class="bar-fill negative" style="width:0%"></div></div>
+              <span class="bar-value">0%</span>
+            </div>
+            <div class="emotion-row" data-emotion="frustrated">
+              <span class="emotion-name">Frustrated</span>
+              <div class="bar-track"><div class="bar-fill negative" style="width:0%"></div></div>
+              <span class="bar-value">0%</span>
+            </div>
+            <div class="emotion-row" data-emotion="bored">
+              <span class="emotion-name">Bored</span>
+              <div class="bar-track"><div class="bar-fill neutral" style="width:0%"></div></div>
+              <span class="bar-value">0%</span>
+            </div>
+            <div class="emotion-row" data-emotion="processing">
+              <span class="emotion-name">Processing</span>
+              <div class="bar-track"><div class="bar-fill neutral" style="width:0%"></div></div>
+              <span class="bar-value">0%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Feature Readouts -->
+        <div class="dash-card">
+          <h3 class="dash-title">BIOMETRIC FEATURES</h3>
+          <div class="feature-grid">
+            <div class="feature-item">
+              <span class="feature-label">Ear L</span>
+              <span id="feat-ear-l" class="feature-value">--</span>
+            </div>
+            <div class="feature-item">
+              <span class="feature-label">Ear R</span>
+              <span id="feat-ear-r" class="feature-value">--</span>
+            </div>
+            <div class="feature-item">
+              <span class="feature-label">EWI</span>
+              <span id="feat-ewi" class="feature-value">--</span>
+            </div>
+            <div class="feature-item">
+              <span class="feature-label">NFI</span>
+              <span id="feat-nfi" class="feature-value">--</span>
+            </div>
+            <div class="feature-item">
+              <span class="feature-label">Head Ht</span>
+              <span id="feat-head" class="feature-value">--</span>
+            </div>
+            <div class="feature-item">
+              <span class="feature-label">Tail</span>
+              <span id="feat-tail" class="feature-value">--</span>
+            </div>
+            <div class="feature-item">
+              <span class="feature-label">BPM</span>
+              <span id="feat-bpm" class="feature-value">--</span>
+            </div>
+            <div class="feature-item">
+              <span class="feature-label">Asym</span>
+              <span id="feat-asym" class="feature-value">--</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Translation Panel -->
+    <section class="translation-panel" aria-label="Horse Translation">
+      <div class="translation-display">
+        <div class="horse-avatar">
+          <span class="avatar-emoji">&#x1F434;</span>
+        </div>
+        <div class="speech-bubble-container">
+          <div id="speech-bubble" class="speech-bubble">
+            <span id="horse-name" class="horse-name">BUTTERSCOTCH</span>
+            <p id="translation-text" class="translation-text">Waiting to translate...</p>
+          </div>
+        </div>
+      </div>
+      <div class="translation-history">
+        <div id="history-log" class="history-log"></div>
+      </div>
+      <div class="chat-input-area">
+        <input type="text" id="chat-input" class="chat-input"
+               placeholder="Say something to the horse..."
+               autocomplete="off" maxlength="200">
+        <button id="btn-send" class="send-btn" title="Send">&#9654;</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Info Modal -->
+  <div id="info-modal" class="modal hidden">
+    <div class="modal-content">
+      <button id="btn-close-modal" class="modal-close">&times;</button>
+      <h2>About Equine AI</h2>
+      <div class="modal-body">
+        <h3>The Science</h3>
+        <p>This system is based on the <strong>Equine Facial Action Coding System (EquiFACS)</strong>,
+        developed by Wathan et al. (2015) at the University of Sussex. Horses have 17 documented
+        facial action units that communicate emotional state.</p>
+
+        <h3>How It Works</h3>
+        <p>The app uses <strong>TensorFlow.js</strong> for real-time computer vision (horse detection
+        via COCO-SSD) and analyzes equine body language indicators including:</p>
+        <ul>
+          <li><strong>Ear position</strong> — The most expressive feature. Forward = curious, pinned = aggressive/fearful.</li>
+          <li><strong>Eye White Index (EWI)</strong> — Visible sclera correlates with stress/arousal (Dalla Costa et al., 2014).</li>
+          <li><strong>Nostril Flare Index (NFI)</strong> — Breathing rate and flehmen response detection.</li>
+          <li><strong>Head height</strong> — Relative to withers indicates alertness vs. relaxation.</li>
+          <li><strong>Tail state</strong> — Position and movement indicate emotional arousal.</li>
+          <li><strong>Weight distribution</strong> — Resting legs indicate relaxation.</li>
+        </ul>
+
+        <h3>Translation Engine</h3>
+        <p>Detected emotional states are translated into first-person "horse speech" using a
+        context-aware natural language system. The horse doesn't perform — it says what it means.
+        Horses are blunt like that.</p>
+
+        <h3>Privacy</h3>
+        <p>Everything runs <strong>locally in your browser</strong>. No video or data is sent
+        to any server. Your conversations with horses remain private.</p>
+
+        <h3>Open Source Models</h3>
+        <p>This demo uses open-source models loaded directly into your browser sandbox:</p>
+        <ul>
+          <li>TensorFlow.js — Google's ML framework for the web</li>
+          <li>COCO-SSD — Object detection model (detects horses and other animals)</li>
+          <li>Optional: Transformers.js — HuggingFace models for text generation</li>
+        </ul>
+
+        <h3>Extensibility</h3>
+        <p>The same architecture works for any animal with a face. Swap the keypoint model
+        and personality prompt: dogs (enthusiastic), cats (contemptuous), chickens (chaotic).</p>
+
+        <p class="modal-footer">
+          Built with questionable judgment and genuine affection for horses.<br>
+          <strong>#Talk2UrHorse</strong>
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts (ES Modules) -->
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
